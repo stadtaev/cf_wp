@@ -41,9 +41,17 @@
     font-weight: 400;
   }
   .header .funny {
-    font-size: 0.85rem;
+    font-size: clamp(0.7rem, 1.8vw, 0.85rem);
     color: #aaa;
     margin-top: 6px;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 24px 12px; }
+    .header { margin-bottom: 24px; }
+    .header h1 { font-size: 1.6rem; margin-bottom: 8px; }
+    .header p { font-size: 0.85rem; }
+    .game-label { font-size: 0.7rem; }
   }
 
   /* T-Rex Runner */
