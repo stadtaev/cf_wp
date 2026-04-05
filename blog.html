@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>blog — tadtaev.dev</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: #333;
+    background: #fafafa;
+    line-height: 1.7;
+  }
+
+  .shell {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Nav */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #eee;
+  }
+  nav a {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #333;
+    text-decoration: none;
+  }
+  nav .nav-links a {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #888;
+    margin-left: 20px;
+  }
+  nav .nav-links a:hover { color: #333; }
+
+  /* Post list */
+  .post-list { list-style: none; }
+  .post-list li { margin-bottom: 28px; }
+  .post-list a { text-decoration: none; color: inherit; display: block; }
+  .post-list a:hover .post-title { color: #0066cc; }
+  .post-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    transition: color 0.15s;
+  }
+  .post-meta {
+    font-size: 0.85rem;
+    color: #999;
+  }
+  .post-desc {
+    font-size: 0.9rem;
+    color: #666;
+    margin-top: 4px;
+  }
+
+  /* Article */
+  .article-header { margin-bottom: 32px; }
+  .article-header h1 {
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .article-meta {
+    font-size: 0.85rem;
+    color: #999;
+  }
+  .article-tags { margin-top: 4px; }
+  .article-tags span {
+    display: inline-block;
+    font-size: 0.75rem;
+    background: #f0f0f0;
+    color: #666;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-right: 6px;
+  }
+  .back-link {
+    display: inline-block;
+    margin-bottom: 24px;
+    font-size: 0.9rem;
+    color: #888;
+    text-decoration: none;
+  }
+  .back-link:hover { color: #333; }
+
+  /* Rendered markdown */
+  .content h1, .content h2, .content h3 { margin: 1.5em 0 0.5em; font-weight: 600; }
+  .content h1 { font-size: 1.6rem; }
+  .content h2 { font-size: 1.3rem; }
+  .content h3 { font-size: 1.1rem; }
+  .content p { margin: 0.8em 0; }
+  .content a { color: #0066cc; }
+  .content strong { font-weight: 600; }
+  .content ul, .content ol { padding-left: 1.5em; margin: 0.8em 0; }
+  .content li { margin: 0.3em 0; }
+  .content blockquote {
+    border-left: 3px solid #ddd;
+    padding-left: 16px;
+    color: #666;
+    margin: 1em 0;
+  }
+  .content code {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85em;
+    background: #f4f4f4;
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+  .content pre {
+    background: #2b2b2b;
+    color: #f8f8f2;
+    padding: 16px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 1em 0;
+    line-height: 1.5;
+  }
+  .content pre code {
+    background: none;
+    padding: 0;
+    color: inherit;
+    font-size: 0.85rem;
+  }
+  .content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1em 0;
+  }
+  .content th, .content td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid #eee;
+  }
+  .content th { font-weight: 600; }
+  .content img { max-width: 100%; border-radius: 4px; }
+  .content hr { border: none; border-top: 1px solid #eee; margin: 2em 0; }
+
+  /* Task lists */
+  .content li input[type="checkbox"] { margin-right: 6px; }
+
+  /* Loading */
+  .loading { color: #ccc; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <nav>
+      <a href="/">tadtaev.dev</a>
+      <div class="nav-links">
+        <a href="/blog.html">blog</a>
+      </div>
+    </nav>
+    <main id="app">
+      <div class="loading">loading...</div>
+    </main>
+  </div>
+
+<script type="module">
+// NOTE: innerHTML is used here intentionally to render trusted markdown
+// from our own /posts/ directory. All post content is first-party authored.
+// For user-generated content, a sanitizer like DOMPurify would be needed.
+
+import init, { render } from './pkg/md_renderer.js';
+
+let wasmReady = false;
+
+async function setup() {
+  await init();
+  wasmReady = true;
+  route();
+}
+
+function route() {
+  const hash = window.location.hash.slice(1);
+  if (hash) {
+    loadPost(hash);
+  } else {
+    loadIndex();
+  }
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+async function loadIndex() {
+  const app = document.getElementById('app');
+  try {
+    // Fetch manifest — just a list of slugs, one per line
+    const manifestRes = await fetch('/posts/.manifest');
+    if (!manifestRes.ok) throw new Error('no manifest');
+    const slugs = (await manifestRes.text()).trim().split('\n').filter(Boolean);
+
+    if (slugs.length === 0) {
+      app.textContent = 'no posts yet.';
+      return;
+    }
+
+    // Fetch each .md and extract frontmatter via WASM
+    const posts = [];
+    await Promise.all(slugs.map(async (slug) => {
+      const res = await fetch(`/posts/${slug}.md`);
+      if (!res.ok) return;
+      const md = await res.text();
+      const result = JSON.parse(render(md));
+      posts.push({ slug, title: result.title, date: result.date, description: result.description });
+    }));
+
+    // Sort by date descending
+    posts.sort((a, b) => b.date.localeCompare(a.date));
+
+    // Build post list via DOM
+    const ul = document.createElement('ul');
+    ul.className = 'post-list';
+    for (const p of posts) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `#${p.slug}`;
+
+      const title = document.createElement('div');
+      title.className = 'post-title';
+      title.textContent = p.title;
+
+      const meta = document.createElement('div');
+      meta.className = 'post-meta';
+      meta.textContent = p.date;
+
+      a.appendChild(title);
+      a.appendChild(meta);
+
+      if (p.description) {
+        const desc = document.createElement('div');
+        desc.className = 'post-desc';
+        desc.textContent = p.description;
+        a.appendChild(desc);
+      }
+
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+
+    app.replaceChildren(ul);
+    document.title = 'blog \u2014 tadtaev.dev';
+  } catch (e) {
+    app.textContent = 'failed to load posts.';
+  }
+}
+
+async function loadPost(slug) {
+  const app = document.getElementById('app');
+  app.textContent = 'loading...';
+
+  // Validate slug: only allow alphanumeric, hyphens, underscores
+  if (!/^[a-zA-Z0-9_-]+$/.test(slug)) {
+    app.textContent = 'invalid post slug.';
+    return;
+  }
+
+  try {
+    const res = await fetch(`/posts/${slug}.md`);
+    if (!res.ok) throw new Error('not found');
+    const md = await res.text();
+
+    const result = JSON.parse(render(md));
+
+    // Build article via DOM
+    const backLink = document.createElement('a');
+    backLink.href = '/blog.html';
+    backLink.className = 'back-link';
+    backLink.textContent = '\u2190 all posts';
+
+    const article = document.createElement('article');
+
+    const header = document.createElement('div');
+    header.className = 'article-header';
+
+    const h1 = document.createElement('h1');
+    h1.textContent = result.title || 'Untitled';
+    header.appendChild(h1);
+
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'article-meta';
+    metaDiv.textContent = result.date;
+    header.appendChild(metaDiv);
+
+    if (result.tags.length) {
+      const tagsDiv = document.createElement('div');
+      tagsDiv.className = 'article-tags';
+      for (const t of result.tags) {
+        const span = document.createElement('span');
+        span.textContent = t;
+        tagsDiv.appendChild(span);
+      }
+      header.appendChild(tagsDiv);
+    }
+
+    article.appendChild(header);
+
+    // Rendered HTML from our own trusted markdown files.
+    // This is first-party content from /posts/*.md committed to our repo.
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'content';
+    contentDiv.innerHTML = result.html;
+    article.appendChild(contentDiv);
+
+    app.replaceChildren(backLink, article);
+    document.title = `${result.title || slug} \u2014 tadtaev.dev`;
+    window.scrollTo(0, 0);
+  } catch (e) {
+    const backLink = document.createElement('a');
+    backLink.href = '/blog.html';
+    backLink.className = 'back-link';
+    backLink.textContent = '\u2190 back';
+
+    app.replaceChildren(
+      Object.assign(document.createElement('p'), { textContent: 'post not found.', style: 'color:#999' }),
+      backLink
+    );
+  }
+}
+
+window.addEventListener('hashchange', route);
+setup();
+</script>
+</body>
+</html>
